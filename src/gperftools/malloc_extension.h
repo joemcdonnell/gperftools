@@ -53,6 +53,8 @@
 #include <string>
 #include <vector>
 
+#include <sys/types.h> // for pid_t
+
 // Annoying stuff for windows -- makes sure clients can import these functions
 #ifndef PERFTOOLS_DLL_DECL
 #ifdef _WIN32
@@ -413,6 +415,18 @@ class PERFTOOLS_DLL_DECL MallocExtension {
   // Note, as of gperftools 3.11 it is identical to
   // MarkThreadIdle. See github issue #880
   virtual void MarkThreadTemporarilyIdle();
+
+  struct ThreadCacheInfo {
+
+    ThreadCacheInfo(pid_t thread_id_in, int32_t size_in, int32_t max_size_in)
+      : thread_id(thread_id_in),
+        size(size_in),
+        max_size(max_size_in) {}
+    pid_t  thread_id;
+    int32_t size;
+    int32_t max_size;
+  };
+  virtual void GetThreadCacheSizes(std::vector<ThreadCacheInfo>& thread_cache_info);
 };
 
 namespace base {

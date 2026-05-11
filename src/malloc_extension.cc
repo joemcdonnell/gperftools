@@ -132,6 +132,10 @@ void MallocExtension::MarkThreadTemporarilyIdle() {
   // Default implementation does nothing
 }
 
+void MallocExtension::GetThreadCacheSizes(std::vector<ThreadCacheInfo>& thread_cache_info) {
+  thread_cache_info.clear();
+}
+
 // The current malloc extension object.
 
 static std::atomic<MallocExtension*> current_instance;

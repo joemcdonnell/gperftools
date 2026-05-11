@@ -38,7 +38,9 @@
 #include <atomic>
 #include <stddef.h>     // for size_t
 #include <stdint.h>     // for uint32_t, uint64_t
-#include <sys/types.h>  // for ssize_t
+#include <sys/types.h>  // for ssize_t, pid_t
+
+#include "gperftools/malloc_extension.h"
 
 #include "base/commandlineflags.h"
 #include "common.h"
@@ -75,6 +77,10 @@ class ThreadCache {
   // Total byte size in cache
   size_t Size() const { return size_; }
 
+  int32_t size_raw() const { return size_; }
+  int32_t max_size_raw() const { return max_size_; }
+  pid_t thread_id() const { return thread_id_; }
+
   // Allocate an object of the given size and class. The size given
   // must be the same as the size of the class in the size map.
   void* Allocate(size_t size, uint32_t cl, void* (*oom_handler)(size_t size));
@@ -107,6 +113,13 @@ class ThreadCache {
   // of items in all thread-local freelists of the corresponding size class.
   // REQUIRES: Static::pageheap_lock is held.
   static void GetThreadStats(uint64_t* total_bytes, uint64_t* class_count);
+
+  // Populates the provided thread_cache_sizes vector with information about each
+  // thread cache. The vector must be pre-sized to hold the necessary information.
+  // This will only add elements to the vector if it has already allocated capacity.
+  // This function should not allocate memory itself.
+  // REQUIRES: Static::pageheap_lock is held
+  static void GetThreadCacheSizes(std::vector<MallocExtension::ThreadCacheInfo>& thread_cache_sizes);
 
   // Sets the total thread cache size to new_size, recomputing the
   // individual thread cache sizes as necessary.
@@ -288,6 +301,9 @@ class ThreadCache {
   // All ThreadCache objects are kept in a linked list (for stats collection)
   ThreadCache* next_;
   ThreadCache* prev_;
+
+  // TID for debuggability
+  pid_t    thread_id_;
 
   // Ensure that this class is cacheline-aligned. This is critical for
   // performance, as false sharing would negate many of the benefits

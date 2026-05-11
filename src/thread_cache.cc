@@ -32,6 +32,7 @@
 // Author: Ken Ashcraft <opensource@google.com>
 
 #include <config.h>
+#include <sys/syscall.h>
 
 #include "thread_cache.h"
 
@@ -98,6 +99,8 @@ ThreadCache::ThreadCache() {
   sampler_seed = addr;
 
   sampler_.Init(uint64_t{sampler_seed});
+
+  thread_id_ = syscall(SYS_gettid);
 }
 
 ThreadCache::~ThreadCache() {
@@ -368,6 +371,15 @@ void ThreadCache::GetThreadStats(uint64_t* total_bytes, uint64_t* class_count) {
         class_count[cl] += h->freelist_length(cl);
       }
     }
+  }
+}
+
+void ThreadCache::GetThreadCacheSizes(std::vector<MallocExtension::ThreadCacheInfo>& thread_cache_sizes) {
+  for (ThreadCache* h = thread_heaps_; h != nullptr; h = h->next_) {
+    // We are out of capacity, we need to stop adding information
+    if (thread_cache_sizes.size() == thread_cache_sizes.capacity()) break;
+
+    thread_cache_sizes.emplace_back(h->thread_id(), h->size_raw(), h->max_size_raw());
   }
 }
 

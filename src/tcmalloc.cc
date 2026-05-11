@@ -998,6 +998,17 @@ class TCMallocImplementation : public MallocExtension {
       v->push_back(i);
     }
   }
+
+  virtual void GetThreadCacheSizes(std::vector<ThreadCacheInfo>& thread_cache_sizes) {
+    thread_cache_sizes.clear();
+    // Do the memory allocation before getting the pageheap_lock. Give a bit of head
+    // room in case the number of threads changes slightly before we get the lock.
+    thread_cache_sizes.reserve(ThreadCache::thread_heap_count() + 16);
+    {
+      SpinLockHolder h(Static::pageheap_lock());
+      ThreadCache::GetThreadCacheSizes(thread_cache_sizes);
+    }
+  }
 };
 
 static ALWAYS_INLINE size_t align_size_up(size_t size, size_t align) {
